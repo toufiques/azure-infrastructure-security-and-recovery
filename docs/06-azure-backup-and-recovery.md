@@ -1,9 +1,10 @@
 # 06 — Azure VM Backup and Recovery
 
-## Vault and policy
+## Vault and policy configuration
+
 | Setting | Value |
 |---|---|
-| Vault | `RSV-Network-Lab1-CI` |
+| Vault (documentation alias) | `RSV-Azure-Infra-CI` |
 | Region | Central India |
 | Redundancy | LRS |
 | Soft delete | Enabled |
@@ -13,13 +14,15 @@
 | Daily retention | 7 days |
 | Instant Restore snapshot retention | 1 day |
 
-Both `VM-Web01` and `VM-DB01` were protected. Initial backup jobs completed successfully.
+Both original VMs (`VM-Web01` and `VM-DB01`) were protected. Initial backup jobs completed successfully.
 
 ## Backup validation
-For both VMs, recovery points were available and reported application-consistent. Snapshot, transfer-to-vault, and backup-validation sub-tasks all completed. The restore wizard displayed `Snapshot and Vault-Standard`.
+
+For both VMs, recovery points were available and reported application-consistent. Snapshot, transfer-to-vault, and backup-validation sub-tasks completed. The restore wizard displayed `Snapshot and Vault-Standard`.
 
 ## Alternate-location restore test
-`VM-DB01` was restored as `VM-DB01-RestoreTest` in `RG-Network-Lab1`, using `VNet-Lab1` and `Subnet-DB`.
+
+The Database VM was restored as `VM-DB-RestoreTest` in `RG-Azure-Infra`, using `VNet-Azure-Infra` and `Subnet-DB`.
 
 | Validation | Result |
 |---|---|
@@ -33,7 +36,12 @@ For both VMs, recovery points were available and reported application-consistent
 | `AppDB` present | Yes |
 | Sample records | All three visible |
 
-The original `VM-DB01` remained intact. The alternate restored VM, its restored managed disk, and NIC were subsequently deleted.
+The original Database VM remained intact. The alternate restored VM, its restored managed disk, and NIC were subsequently deleted.
 
 ## Recovery interpretation and limitations
-The alternate-location restore demonstrated that the selected recovery point could recreate a VM and recover the SQL workload. This was not a test of cross-region recovery, application failover, or measured production RTO/RPO.
+
+The alternate-location restore demonstrated that the selected recovery point could recreate a VM and recover the SQL workload in the tested environment. This was not a test of cross-region recovery, application failover, measured production RTO/RPO, or full business continuity.
+
+## Cleanup state
+
+Backup data for both original VMs was deleted, and the Recovery Services vault was deleted. The vault subsequently appeared in Azure's deleted-vault management view with a scheduled purge date. At the time of the recorded cleanup, it was soft-deleted and not yet permanently purged. Do not describe permanent purge as completed unless it is separately verified.

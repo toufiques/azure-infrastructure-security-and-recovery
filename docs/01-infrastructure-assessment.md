@@ -1,28 +1,34 @@
 # 01 — Infrastructure Assessment
 
 ## Purpose
-Assess the initial two-VM Azure environment, identify operational and security gaps, and establish a baseline for remediation.
 
-## Baseline
-| Area | Observed configuration |
+Assess the initial two-VM Azure environment, identify operational and security gaps, and establish a baseline for the subsequent configuration work.
+
+## Environment baseline
+
+| Functional component | Deployed resource / observed configuration |
 |---|---|
 | Region | Central India |
-| Resource group | `RG-Network-Lab1` |
-| VNet | `VNet-Lab1` — `10.10.0.0/16` |
-| Subnets | Web `10.10.1.0/24`; DB `10.10.2.0/24` |
-| Compute | Two Windows Server 2022 VMs, Standard D2s v3 |
+| Resource group | `RG-Azure-Infra` |
+| Application VNet | `VNet-Azure-Infra` — `10.10.0.0/16` |
+| Web subnet | `Subnet-Web` — `10.10.1.0/24` |
+| Database subnet | `Subnet-DB` — `10.10.2.0/24` |
+| Web VM | `VM-Web01`, Windows Server 2022, Standard D2s v3 |
+| Database VM | `VM-DB01`, Windows Server 2022, Standard D2s v3 |
 | OS disks | 30 GiB Standard HDD LRS each |
-| Initial access | Public IPs existed during initial assessment |
+| Initial administration | Public IP addresses were present during initial assessment |
 
 ## Findings and disposition
-| Finding | Impact | Remediation / disposition |
+
+| Finding | Potential impact | Remediation / disposition |
 |---|---|---|
-| Public IPs on VMs | Unnecessary public exposure | Public IPs removed; administration moved to Bastion |
-| Legacy custom RDP allow rules | Broader RDP access than required | Removed and replaced with explicit Bastion and deny rules |
-| Obsolete HTTP allow rule on DB NSG | Unnecessary inbound access | Removed |
-| SQL access needed restriction | Database exposure within VNet | Allowed TCP 1433 from Web VM only; denied other VNet sources |
-| Backup initially absent | Reduced recovery capability | Native SQL backup and Azure VM Backup implemented |
-| Monitoring, boot diagnostics, update and auto-shutdown settings needed review | Operational governance gaps | Identified for future review; not claimed as fully remediated |
+| Public IP addresses on the VMs | Unnecessary public exposure | Public IPs removed; Bastion used for administration |
+| Legacy custom RDP allow rules | Broader RDP access than required | Removed; targeted RDP and deny rules configured |
+| Obsolete HTTP allow rule on database NSG | Unnecessary inbound access to database tier | Removed |
+| SQL access required restriction | Unnecessary database reachability within the VNet | TCP 1433 allowed from the Web VM private IP; other VNet sources explicitly denied by the custom rule |
+| Backup process initially absent | Limited recovery capability | Native SQL backup and temporary Azure VM Backup configured and tested |
+| Monitoring, boot diagnostics, update and auto-shutdown settings required review | Operational governance gaps | Recorded for future review; not claimed as fully remediated |
 
 ## Scope limitations
-This was not a formal security audit. RBAC, Entra ID governance, encryption posture, centralized logging, alerting, patch compliance, and production performance were not comprehensively assessed.
+
+This was a focused infrastructure exercise, not a formal security audit. RBAC, Entra ID governance, encryption posture, centralized logging, alerting, patch compliance, vulnerability management, and production performance were not comprehensively assessed. The assessment did not establish compliance with any regulatory framework.

@@ -1,11 +1,11 @@
 flowchart TD
-  SQL[AppDB on VM-DB01] --> Native[SQL full backup script]
+  SQL[AppDB on Database VM] --> Native[SQL full-backup script]
   Native --> Files[C:\\SQLBackups]
   Task[Windows Task Scheduler<br/>Daily execution] --> Native
-  Files --> Verify[RESTORE VERIFYONLY<br/>and restore test]
-  Web[VM-Web01] --> Vault[Recovery Services vault]
-  DB[VM-DB01] --> Vault
+  Files --> Verify[Separate RESTORE VERIFYONLY<br/>and restore test]
+  Web[Web VM] --> Vault[Recovery Services vault<br/>temporary protection]
+  DB[Database VM] --> Vault
   Vault --> RP[Application-consistent recovery point]
   RP --> Restore[Alternate-location restore]
-  Restore --> Validate[Validate Windows, SQL Server<br/>and AppDB records]
-  Validate --> Cleanup[Delete temporary restored VM,<br/>disk and NIC]
+  Restore --> Validate[Validate Windows, SQL Server,<br/>and AppDB records]
+  Validate --> Cleanup[Delete temporary restored VM,<br/>disk, and NIC]

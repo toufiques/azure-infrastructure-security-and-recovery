@@ -1,9 +1,29 @@
-*.log
+# SQL Server backup and database files
 *.bak
+*.trn
 *.mdf
+*.ndf
 *.ldf
-*.pfx
-*.pem
+
+# Logs and environment-specific secrets
+*.log
 .env
+.env.*
+!.env.example
+
+# Certificates, private keys, and credential material
+*.key
+*.pem
+*.pfx
+*.p12
+*.p7b
+*.p7c
+*.crt
+*.cer
+*.jks
+*.keystore
+
+# Local editor / operating-system files
 .vscode/
 .DS_Store
+Thumbs.db

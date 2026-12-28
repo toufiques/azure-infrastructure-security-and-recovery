@@ -2,6 +2,8 @@
 # Database: AppDB | Instance: localhost
 # Run under a Windows account with SQL backup permissions.
 # Ensure the SQL Server service identity can write to the backup folder.
+# This script does not run RESTORE VERIFYONLY or perform a restore test.
+# Validate backup integrity separately and protect this script from unauthorized changes.
 
 $ErrorActionPreference = "Stop"
 
