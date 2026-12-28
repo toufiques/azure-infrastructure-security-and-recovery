@@ -1,0 +1,15 @@
+flowchart TB
+  Admin[Administrator] --> Bastion[Azure Bastion Developer]
+  Bastion --> Web[VM-Web01<br/>Windows Server 2022 / IIS]
+  Bastion --> DB[VM-DB01<br/>Windows Server 2022 / SQL Server Express]
+  Web -->|TCP 1433, restricted| DB
+  subgraph Azure[Azure — Central India]
+    subgraph VNet[VNet-Lab1 — 10.10.0.0/16]
+      subgraph WebSubnet[Subnet-Web — 10.10.1.0/24]
+        Web
+      end
+      subgraph DBSubnet[Subnet-DB — 10.10.2.0/24]
+        DB
+      end
+    end
+  end

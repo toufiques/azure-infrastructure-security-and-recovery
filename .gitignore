@@ -1,0 +1,9 @@
+*.log
+*.bak
+*.mdf
+*.ldf
+*.pfx
+*.pem
+.env
+.vscode/
+.DS_Store
