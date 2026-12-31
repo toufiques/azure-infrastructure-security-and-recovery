@@ -1,0 +1,28 @@
+flowchart TB
+    subgraph Access["Identity and access governance"]
+        Owner["Subscription Owner<br/>periodic review"]
+        Removed["Two obsolete service principal<br/>subscription roles removed"]
+        MI["Policy remediation identity<br/>Contributor at RG scope"]
+    end
+
+    subgraph Governance["Resource governance"]
+        Tags["Resource-group tag standard<br/>five tags"]
+        Policy["Azure Policy<br/>Environment tag inheritance"]
+        Compliance["20/21 compliant<br/>95%"]
+        Exception["Accepted exception<br/>Network Watcher extension<br/>VM deallocated"]
+        Lock["Resource-group Delete lock<br/>CanNotDelete"]
+    end
+
+    subgraph Audit["Monitoring and audit"]
+        Activity["Azure Activity Log"]
+        Alerts["Three enabled administrative alerts"]
+        Action["Shared Action Group<br/>verified email receiver"]
+    end
+
+    Tags --> Policy --> Compliance
+    Compliance --> Exception
+    MI --> Policy
+    Activity --> Alerts --> Action
+    Owner --> Access
+    Removed --> Access
+    Lock --> Governance
