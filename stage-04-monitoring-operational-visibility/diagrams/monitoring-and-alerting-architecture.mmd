@@ -1,0 +1,32 @@
+flowchart TB
+    subgraph Azure["Azure subscription"]
+        subgraph Workload["Two-tier workload"]
+            WEB["VM-Web01<br/>Windows Server / IIS"]
+            DB["VM-DB01<br/>Windows Server / SQL Express"]
+            WEB -->|"Restricted application traffic"| DB
+        end
+
+        AM["Azure Monitor Metrics"]
+        AM --> WEB
+        AM --> DB
+
+        CPU1["CPU metric alert<br/>DB > 85% average"]
+        CPU2["CPU metric alert<br/>Web > 80% average"]
+        AM --> CPU1
+        AM --> CPU2
+
+        AL["Activity Log"]
+        AL --> A1["VM deletion alert"]
+        AL --> A2["VM restart alert"]
+        AL --> A3["NSG create/update alert"]
+
+        AG["Action Group<br/>Email notification"]
+        CPU1 --> AG
+        CPU2 --> AG
+        A1 --> AG
+        A2 --> AG
+        A3 --> AG
+    end
+
+    RECIP["Verified email receiver"]
+    AG --> RECIP

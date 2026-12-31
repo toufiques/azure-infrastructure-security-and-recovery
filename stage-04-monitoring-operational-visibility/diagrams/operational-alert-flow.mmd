@@ -1,0 +1,12 @@
+flowchart TD
+    E["Metric threshold or administrative event"] --> D{"Alert condition matched?"}
+    D -->|"No"| M["Continue monitoring"]
+    D -->|"Yes"| R["Azure Monitor alert"]
+    R --> N["Action Group notification"]
+    N --> T["Operational triage"]
+    T --> C["Correlate metrics, Activity Log and workload events"]
+    C --> F{"Cause understood?"}
+    F -->|"No"| I["Collect additional evidence / escalate"]
+    F -->|"Yes"| A["Apply approved corrective action"]
+    A --> V["Validate service and monitor recovery"]
+    V --> L["Record findings and close"]

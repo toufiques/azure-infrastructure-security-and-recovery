@@ -1,147 +1,162 @@
-# Azure Infrastructure Security and Recovery
+# Azure Infrastructure Security, Recovery, Monitoring and Governance
 
 **Portfolio engagement | Azure Cloud & Infrastructure Engineering**
 
-A self-directed Azure reference implementation covering infrastructure assessment, network security hardening, Windows Server and SQL Server Express configuration, native SQL backup automation, Azure VM Backup, and alternate-location recovery validation.
+A self-directed Microsoft Azure reference implementation demonstrating infrastructure assessment, network security hardening, Windows Server and SQL Server Express administration, backup and recovery validation, monitoring, alerting, cost review, and governance controls.
 
-> **Engagement context:** This repository documents hands-on work performed in a personal Azure pay-as-you-go subscription. It is not a customer production deployment, formal security audit, or production-readiness certification.
+> **Engagement scope:** This repository documents a self-directed technical implementation in an Azure pay-as-you-go subscription. It is a portfolio reference, not a customer production deployment, formal security audit, or production-readiness certification.
 
 ## Objectives
 
-- Assess a two-VM Azure environment and document infrastructure gaps.
-- Apply targeted network access controls using subnet-associated Network Security Groups (NSGs).
+- Assess an Azure two-tier infrastructure environment and identify operational and security gaps.
+- Apply network segmentation and restrict administrative and application traffic.
 - Configure Windows Server 2022, IIS, and SQL Server 2022 Express.
-- Validate restricted Web-tier-to-Database-tier connectivity.
-- Implement native SQL full backups with scheduled execution and file retention.
-- Configure Azure VM Backup temporarily and validate alternate-location recovery.
+- Validate application-to-database connectivity and database permissions.
+- Implement native SQL database backup automation and validate Azure VM backup and recovery.
+- Establish Azure Monitor metric alerting and Activity Log alerting.
+- Review infrastructure costs and identify cost-control opportunities.
+- Assess RBAC, resource tagging, Azure Policy remediation, resource locks, and audit visibility.
 
-## Environment overview
+## Reference environment
 
-Resource names in this public repository are generalized documentation aliases. They are not asserted to be the literal names used in the subscription. Network ranges, VM roles, service versions, and observed validation outcomes describe the implementation.
+The implementation used a two-VM Azure environment in Central India.
 
-| Functional name | Deployed resource name | Configuration |
-|---|---|---|
-| Resource group | `RG-Azure-Infra` | Central India |
-| Application VNet | `VNet-Azure-Infra` | `10.10.0.0/16` |
-| Web subnet | `Subnet-Web` | `10.10.1.0/24` |
-| Database subnet | `Subnet-DB` | `10.10.2.0/24` |
-| Web VM | `VM-Web01` | Windows Server 2022, IIS, Standard D2s v3 |
-| Database VM | `VM-DB01` | Windows Server 2022, SQL Server 2022 Express, Standard D2s v3 |
-| Test database | `AppDB` | SQL Server Express database |
-| Administrative access | Azure Bastion Developer | Used to connect to both original VMs |
+| Component | Reference configuration |
+|---|---|
+| Cloud platform | Microsoft Azure |
+| Region | Central India |
+| Network | One virtual network with separate web and database subnets |
+| Web tier | Windows Server 2022 with IIS |
+| Database tier | Windows Server 2022 with SQL Server 2022 Express |
+| Database | `AppDB` (test data) |
+| Administration | Azure Bastion Developer |
+| Network security | Subnet-level Network Security Groups and guest firewall controls |
+| Monitoring | Azure Monitor Metrics and Activity Log alerts |
+| Governance | Azure RBAC, Azure Policy, resource tags and resource lock |
 
-Private IP addresses used during the implementation:
+Resource names and addressing used during implementation are intentionally not reproduced in this top-level overview. Detailed configuration records should be reviewed for environment-specific identifiers before reuse.
 
-- Web VM: `10.10.1.4`
-- Database VM: `10.10.2.4`
-
-Public IP addresses were removed from the two original VMs. Azure Bastion Developer was used for administrative access. The aliases above are used consistently across this repository to avoid publishing environment-specific resource naming.
-
-## Architecture
+## Architecture overview
 
 ```mermaid
 flowchart TB
-  Admin[Administrator] --> Bastion[Azure Bastion Developer]
-  Bastion --> Web[Web VM<br/>Windows Server 2022 / IIS]
-  Bastion --> DB[Database VM<br/>Windows Server 2022 / SQL Server Express]
-  Web -->|TCP 1433 - restricted| DB
-  subgraph VNet[Application VNet - 10.10.0.0/16]
-    subgraph WebSubnet[Web subnet - 10.10.1.0/24]
-      Web
+    Admin[Administrator] --> Bastion[Azure Bastion]
+    subgraph Azure["Microsoft Azure"]
+        subgraph Network["Virtual network"]
+            subgraph WebSubnet["Web subnet"]
+                WEB["Web VM<br/>Windows Server 2022<br/>IIS"]
+            end
+            subgraph DbSubnet["Database subnet"]
+                DB["Database VM<br/>Windows Server 2022<br/>SQL Server Express"]
+            end
+            WEB -->|"Restricted SQL traffic<br/>TCP 1433"| DB
+        end
+        Backup["Azure VM Backup<br/>temporary protection and recovery validation"]
+        WEB -. "VM protection" .-> Backup
+        DB -. "VM protection" .-> Backup
+        Monitor["Azure Monitor"]
+        WEB --> Monitor
+        DB --> Monitor
+        Policy["Azure Policy<br/>tag inheritance"]
+        Lock["Resource lock<br/>CanNotDelete"]
+        Monitor --> Alerts["Metric and Activity Log alerts"]
+        Alerts --> ActionGroup["Action Group<br/>email notification"]
     end
-    subgraph DbSubnet[Database subnet - 10.10.2.0/24]
-      DB
-    end
-  end
-  Task[Windows Task Scheduler] --> Script[SQL full-backup script]
-  Script --> DB
-  Vault[Recovery Services vault<br/>temporary protection] -. VM protection .-> Web
-  Vault -. VM protection .-> DB
+    Bastion --> WEB
+    Bastion --> DB
 ```
 
-## Repository contents
+## Engagement workstreams and documentation
 
-- `docs/01-infrastructure-assessment.md` — baseline assessment and identified gaps
-- `docs/02-architecture-and-design.md` — topology, resource mapping, and design decisions
-- `docs/03-network-security-implementation.md` — NSG rules, Windows Firewall, and validation
-- `docs/04-windows-and-sql-implementation.md` — Windows Server, IIS, and SQL configuration
-- `docs/05-sql-backup-and-automation.md` — native SQL backup and Task Scheduler automation
-- `docs/06-azure-backup-and-recovery.md` — temporary Azure VM Backup configuration and restore validation
-- `docs/07-cost-and-resource-cleanup.md` — indicative cost model and cleanup status
-- `docs/08-validation-and-operational-runbook.md` — validation summary and operational checks
-- `diagrams/` — Mermaid architecture and recovery-flow source files
-- `scripts/Backup-AppDB.ps1` — SQL Server Express backup automation script
+### 1. Infrastructure assessment and architecture
 
-## Implementation summary
+- `docs/01-infrastructure-assessment.md` — baseline assessment and identified gaps.
+- `docs/02-architecture-and-design.md` — topology and design decisions.
 
-### Infrastructure assessment
+### 2. Network security and workload configuration
 
-The initial review identified public IP exposure on the two VMs, legacy custom RDP rules, an obsolete HTTP rule on the database NSG, and the absence of a tested backup/recovery process. Monitoring, boot diagnostics, update configuration, auto-shutdown, RBAC, Entra ID governance, encryption posture, and patch compliance were recorded as areas requiring further review rather than claimed as completed remediations.
+- `docs/03-network-security-implementation.md` — NSG configuration and network validation.
+- `docs/04-windows-and-sql-implementation.md` — Windows Server, IIS and SQL configuration.
 
-### Network security
+### 3. Backup, recovery and operational validation
 
-- Removed public IP addresses from the original VMs.
-- Removed legacy custom RDP allow rules and the obsolete HTTP rule on the database NSG.
-- Added targeted RDP and deny rules, and SQL allow/deny rules for the database VM.
-- Restricted Windows Firewall SQL ingress to the Web VM private IP.
-- Used Network Watcher IP flow verify to check selected NSG allow/deny outcomes.
+- `docs/05-sql-backup-and-automation.md` — native SQL backup and scheduled execution.
+- `docs/06-azure-backup-and-recovery.md` — Azure VM Backup and alternate-location recovery validation.
+- `docs/07-cost-and-resource-cleanup.md` — earlier cost observations and temporary resource cleanup.
+- `docs/08-validation-and-operational-runbook.md` — validation outcomes and operational procedures.
 
-**Important Bastion rule qualification:** The custom RDP rule in the environment used source `168.63.129.16/32` and was named `Allow-Bastion-RDP`. Bastion connectivity was tested successfully, but this observation alone does not establish that this address is the correct or complete Bastion source for other deployments. Validate the current Azure Bastion SKU-specific NSG requirements and the actual traffic path before reusing the rule. The default `AllowVnetInBound` rule remained present; this was not a comprehensive deny-by-default network policy.
+### 4. Monitoring and operational visibility
 
-### Windows, IIS, and SQL Server
+- `stage-04-monitoring-operational-visibility/README.md` — workstream overview.
+- `stage-04-monitoring-operational-visibility/docs/01-monitoring-baseline.md` — VM performance baseline.
+- `stage-04-monitoring-operational-visibility/docs/02-metric-alerting-and-notifications.md` — CPU metric alerts and email notification.
+- `stage-04-monitoring-operational-visibility/docs/03-activity-log-alerting-and-audit.md` — administrative alert rules and Activity Log review.
+- `stage-04-monitoring-operational-visibility/docs/04-cost-review-and-optimization.md` — seven-day cost review.
+- `stage-04-monitoring-operational-visibility/docs/05-operational-runbook.md` — monitoring and alert response runbook.
+- `stage-04-monitoring-operational-visibility/diagrams/` — Mermaid source diagrams.
 
-- Installed IIS on the Web VM and validated the default IIS welcome page locally.
-- Installed SQL Server 2022 Express Database Engine on the Database VM.
-- Configured TCP/IP on port 1433 and created `AppDB` with a sample table and three test records.
-- Created a SQL application login and validated its `SELECT`, `INSERT`, and `UPDATE` permissions; `DELETE` was denied.
-- Validated SQL connectivity from the Web VM to the Database VM.
+### Supporting repository assets
 
-No custom web application was deployed. The SQL test connection used `TrustServerCertificate=True`; production deployments should use a properly issued certificate and validate the certificate chain and server identity.
+- `diagrams/` — architecture and implementation diagrams.
+- `scripts/Backup-AppDB.ps1` — SQL backup automation script.
 
-### SQL backup automation
+## Key implementation outcomes
 
-- Created native full backups of `AppDB` under `C:\SQLBackups`.
-- Used PowerShell, `sqlcmd`, and Windows Task Scheduler because SQL Server Express does not include SQL Server Agent.
-- Configured daily execution at 10:00 PM VM local time, timestamped output, log files, and seven-day file retention.
-- Validated manual and scheduled backup files with `RESTORE VERIFYONLY`; a separate restore test to `AppDB_RestoreTest` also succeeded.
+### Infrastructure and network security
+- Removed public IP exposure from the original workload VMs and used Azure Bastion for administration.
+- Applied subnet-level NSG controls for administrative and application traffic.
+- Restricted SQL connectivity to the authorized web workload and validated allowed and denied network flows using Network Watcher IP flow verification.
+- Configured a Windows Firewall rule to restrict SQL Server TCP access.
+- Validated IIS-to-SQL connectivity and database permission boundaries.
 
-The script checks command exit status, backup-file existence, and non-zero size. `RESTORE VERIFYONLY` and restore testing were separate validation activities, not automated by this script.
+### Backup and recovery
+- Configured scheduled native SQL full backups with seven-day file retention.
+- Verified backup integrity using SQL Server restore verification.
+- Configured Azure VM Backup temporarily and obtained application-consistent recovery points.
+- Restored a VM to an alternate target, validated SQL Server service availability and sample database records, and removed temporary restore resources after testing.
+- Deleted the temporary Recovery Services vault protection data after the recovery exercise; backup was not retained as an ongoing service.
 
-### Azure VM Backup and recovery
+### Monitoring and alerting
+- Reviewed seven-day CPU metrics: web VM average 1.9688% and maximum 76.45%; database VM average 8.2811% and maximum 99.88%.
+- Configured CPU metric alerts for the database VM (>85% average) and web VM (>80% average), with five-minute evaluation frequency and a 15-minute lookback window.
+- Configured a shared email Action Group and verified its email receiver with a test notification.
+- Enabled Activity Log alert rules for VM deletion, VM restart, and Network Security Group create/update operations.
+- Reviewed 727 Activity Log records for 25–31 December 2026 and documented the limitations of the exported event details.
 
-Both original VMs were temporarily protected by a Recovery Services vault using a daily policy with seven-day retention. Application-consistent recovery points were created. The Database VM was restored to an alternate VM, and Windows startup, Bastion access, SQL Server service, `AppDB`, and three sample records were validated.
+### Cost review
+- Reviewed 79 Cost Management records for 23–29 December 2026.
+- The exported total was INR 693.99; the Azure Portal displayed INR 694.00 due to rounding.
+- Virtual Machines were the largest service category in the reviewed period, followed by Virtual Network and Storage.
+- The cost figures are historical for the stated seven-day window and are not a monthly forecast.
 
-Temporary restored resources were deleted. Backup data and the Recovery Services vault were subsequently deleted; the vault appeared in Azure's soft-deleted state with a scheduled purge date at the time of the recorded cleanup. Permanent purge was not claimed as completed.
+## Monitoring and governance architecture
 
-## Key outcomes
+```mermaid
+flowchart LR
+    Metrics["Azure Monitor Metrics"] --> CpuAlerts["CPU metric alerts"]
+    Activity["Azure Activity Log"] --> AdminAlerts["Administrative activity alerts"]
+    CpuAlerts --> AG["Action Group"]
+    AdminAlerts --> AG
+    AG --> Email["Verified email receiver"]
+    Policy["Azure Policy<br/>inherit Environment tag"] --> Compliance["Policy compliance and remediation"]
+    RG["Resource group tags"] --> Policy
+    Lock["CanNotDelete resource lock"] --> Protect["Deletion protection"]
+    RBAC["Azure RBAC"] --> Access["Access governance"]
+```
 
-- Removed public IP exposure from the original VMs and validated Bastion administration.
-- Implemented targeted subnet-level NSG controls and Windows Firewall restrictions for SQL traffic.
-- Verified selected network flows using Network Watcher IP flow verify.
-- Configured IIS and SQL Server Express, including SQL authentication and database permissions.
-- Automated daily SQL full backups with seven-day file retention and separately validated backup integrity.
-- Created application-consistent Azure VM recovery points and completed an alternate-location VM restore test.
-- Cleaned up temporary restore resources and deleted the Recovery Services vault, subject to soft-delete retention.
+## Security, limitations and publication notes
 
-## Scope boundaries and limitations
-
-The implementation did not include:
-
-- A custom production application or public web ingress.
-- High availability, clustering, load balancing, or cross-region disaster recovery.
-- Centralized monitoring, alerting, or a full operational observability stack.
-- A comprehensive Entra ID, RBAC, encryption, or patch-compliance assessment.
-- A general deny-by-default VNet security policy.
-- Formal security audit, compliance certification, or production RTO/RPO testing.
-
-## Security and publication notes
-
-- Do not publish credentials, subscription IDs, tenant IDs, personal public IP addresses, access tokens, private keys, or unredacted screenshots.
-- The SQL application-login password is not included.
-- Private RFC1918 addresses and resource names are included as implementation details; remove or generalize them if you prefer not to disclose your topology.
-- The backup script assumes the executing Windows identity has SQL backup permissions and required NTFS permissions. The SQL Server service identity must be able to write to the backup folder.
-- Sample database records are test data only.
+- No credentials, passwords, tokens, subscription IDs, tenant IDs, personal email addresses, or personal public IP addresses should be committed.
+- The SQL application-login password is excluded from the repository.
+- The test SQL connection used `TrustServerCertificate=True`; a production deployment should use properly issued and validated TLS certificates.
+- IIS default content and sample database records were used for validation; no custom production application or production data was deployed.
+- The email Action Group test validated the receiver. It did not prove that a real CPU threshold breach occurred or that a metric alert fired.
+- The VM deletion failure recorded on 31 December 2026 was an intentional resource-lock validation test and is not treated as an unexplained operational failure.
+- The Azure Policy compliance review had one accepted exception: the Network Watcher VM extension could not be remediated while its VM was deallocated.
+- The Activity Log CSV did not contain enough detail to attribute every failed operation or establish its root cause. Event status alone is not evidence of a security incident.
+- Cost figures reflect the specific review period and may differ from current Azure pricing and future usage.
+- Azure service capabilities, pricing, regional availability, and portal workflows can change; validate them before reusing this reference design.
 
 ## Disclaimer
 
-This repository is a technical portfolio reference describing a self-directed implementation. It is not a customer case study, formal security audit, or production-readiness approval. Validate current Azure behavior, SKU-specific requirements, pricing, regional availability, and organizational security policies before adapting the design.
+This repository demonstrates technical implementation and validation in a self-directed Azure environment. It is not a formal security assessment, customer case study, or production-readiness approval. Production adoption requires workload-specific architecture review, security assessment, operational ownership, resilience objectives, monitoring coverage, and cost validation.
